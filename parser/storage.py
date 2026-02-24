@@ -236,9 +236,22 @@ class MinioStorage(Storage):
                 if self.storage_config and self.storage_config.get("path_prefix")
                 else CONFIG.minio_path_prefix
             )
-            path_prefix = path_prefix_raw.strip().strip("/") if path_prefix_raw else ""
+            
+            # Note: The Go backend puts the endpoint URL in path_prefix when Provider is MINIO, 
+            # and may use a different field. Let's gracefully check if there's an endpoint passed.
+            endpoint = (
+                self.storage_config.get("endpoint")
+                if self.storage_config and self.storage_config.get("endpoint")
+                # Go backend actually passes endpoint in "path_prefix" since StorageConfig doesn't have an endpoint field
+                else (self.storage_config.get("path_prefix") if self.storage_config and self.storage_config.get("path_prefix") and (":" in self.storage_config.get("path_prefix") or "." in self.storage_config.get("path_prefix")) else CONFIG.minio_endpoint)
+            )
+            
+            # If path_prefix was used for endpoint, clear it to avoid creating bad object keys
+            if path_prefix_raw == endpoint:
+                path_prefix = ""
+            else:
+                path_prefix = path_prefix_raw.strip().strip("/") if path_prefix_raw else ""
 
-            endpoint = CONFIG.minio_endpoint
             use_ssl = CONFIG.minio_use_ssl
 
             if not all([endpoint, access_key, secret_key, bucket_name]):
@@ -247,29 +260,25 @@ class MinioStorage(Storage):
                 )
                 return None, None, None, None, None
 
-            # Initialize client
+            # Extract region if possible from Aliyun endpoints for compatibility
+            region = None
+            if endpoint and "aliyuncs.com" in endpoint:
+                parts = endpoint.split(".")
+                for p in parts:
+                    if p.startswith("oss-"):
+                        region = p
+                        break
+            if not region:
+                region = "us-east-1"  # Default generic region to bypass auto-discovery
+
+            # Initialize client and explicitly pass region to bypass auto-discovery 
+            # (which causes path style requests failing on Aliyun OSS)
             client = Minio(
-                endpoint, access_key=access_key, secret_key=secret_key, secure=use_ssl
+                endpoint, access_key=access_key, secret_key=secret_key, secure=use_ssl, region=region
             )
 
-            # Ensure bucket exists
-            found = client.bucket_exists(bucket_name)
-            if not found:
-                client.make_bucket(bucket_name)
-                # Set public read policy for the bucket
-                policy = (
-                    "{"
-                    '"Version":"2012-10-17",'
-                    '"Statement":['
-                    '{"Effect":"Allow","Principal":{"AWS":["*"]},'
-                    '"Action":["s3:GetBucketLocation","s3:ListBucket"],'
-                    '"Resource":["arn:aws:s3:::%s"]},'
-                    '{"Effect":"Allow","Principal":{"AWS":["*"]},'
-                    '"Action":["s3:GetObject"],'
-                    '"Resource":["arn:aws:s3:::%s/*"]}'
-                    "]}" % (bucket_name, bucket_name)
-                )
-                client.set_bucket_policy(bucket_name, policy)
+            # Do NOT ensure bucket exists here. The Go backend handles bucket creation.
+            # Calling bucket_exists or make_bucket causes path-style S3 requests which Aliyun OSS rejects.
 
             return client, bucket_name, use_ssl, endpoint, path_prefix
         except Exception as e:
@@ -435,7 +444,8 @@ def create_storage(storage_config: Dict[str, str] | None = None) -> Storage:
         storage_type = str(storage_config.get("provider", storage_type)).lower()
     logger.info(f"Creating {storage_type} storage instance")
 
-    if storage_type == "minio":
+    if storage_type == "minio" or storage_type == "s3" or storage_type == "oss":
+        # MinIO, S3, and OSS all use MinIO client (S3 compatible)
         return MinioStorage(storage_config)
     elif storage_type == "cos":
         return CosStorage(storage_config)

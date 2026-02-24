@@ -50,7 +50,7 @@ class VLMOCRBackend(OCRBackend):
         if self.client is None:
             logger.error("VLM OCR client not initialized")
             return ""
-
+        print("开始解析image")
         try:
             # Encode image to base64 format for API transmission
             img_base64 = endecode.decode_image(image)
@@ -81,7 +81,12 @@ class VLMOCRBackend(OCRBackend):
                 temperature=self.temperature,
                 max_tokens=self.max_tokens,
             )
-            return response.choices[0].message.content or ""
+            ocr_result = response.choices[0].message.content or ""
+            print("\n" + "="*50, flush=True)
+            print("[VLM 多模态图片解析 - OCR 内容]", flush=True)
+            print(ocr_result, flush=True)
+            print("="*50 + "\n", flush=True)
+            return ocr_result
         except Exception as e:
             logger.error(f"VLM OCR prediction error: {str(e)}")
             return ""

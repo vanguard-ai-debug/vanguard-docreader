@@ -42,7 +42,9 @@ dependencies = [
 ]
 
 [tool.setuptools.package-dir]
-docreader = "."
+"" = "."
 
-[tool.setuptools.packages]
-packages = ["docreader"]
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["*"]
+exclude = ["testdata*", "scripts*", "client*", "proto*", "*.pyc", "__pycache__"]

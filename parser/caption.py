@@ -381,6 +381,10 @@ class Caption:
                 if caption_length > 50
                 else f"Caption: {caption}"
             )
+            print("\n" + "="*50, flush=True)
+            print("[VLM 多模态图片解析 - Caption 内容]", flush=True)
+            print(caption, flush=True)
+            print("="*50 + "\n", flush=True)
             return caption
         logger.warning("Failed to get caption from Caption API")
         return ""
