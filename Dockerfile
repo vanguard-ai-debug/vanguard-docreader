@@ -11,7 +11,7 @@ WORKDIR /app
 #    && rm -rf /var/lib/apt/lists/*
 
 
-apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     libjpeg-turbo8 libpq5 libgl1-mesa-glx libglib2.0-0 antiword ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
