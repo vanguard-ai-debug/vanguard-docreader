@@ -6,9 +6,15 @@ FROM registry.cn-hangzhou.aliyuncs.com/spotter/python:3.12
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc python3-dev libjpeg-dev zlib1g-dev libpq-dev libffi-dev libgl1 libglib2.0-0 antiword ca-certificates \
+#RUN apt-get update && apt-get install -y --no-install-recommends \
+#    gcc python3-dev libjpeg-dev zlib1g-dev libpq-dev libffi-dev libgl1 libglib2.0-0 antiword ca-certificates \
+#    && rm -rf /var/lib/apt/lists/*
+
+
+apt-get update && apt-get install -y --no-install-recommends \
+    libjpeg-turbo8 libpq5 libgl1-mesa-glx libglib2.0-0 antiword ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
 
 COPY . .
 
