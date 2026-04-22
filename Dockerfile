@@ -1,5 +1,5 @@
-# DocReader 独立镜像构建（aegis-docreader 仓库）
-# 构建：docker build -t aegis-docreader .
+# DocReader 独立镜像构建（vanguard-docreader 仓库）
+# 构建：docker build -t vanguard-docreader .
 # 运行：暴露 50051，需配置 DOCREADER_* 等环境变量
 
 FROM registry.cn-hangzhou.aliyuncs.com/spotter/python:3.12

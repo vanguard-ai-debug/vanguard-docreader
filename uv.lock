@@ -670,7 +670,7 @@ wheels = [
 ]
 
 [[package]]
-name = "docreader"
+name = "vanguard-docreader"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
